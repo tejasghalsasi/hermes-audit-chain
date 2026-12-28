@@ -1,5 +1,5 @@
 name: hermes-audit-chain
-version: 0.1.0
+version: 0.1.1
 description: "Tamper-evident receipt chain for Hermes tool calls: one hash-chained JSONL record per finished tool call, with offline verification."
 provides_tools:
   - audit_chain_tail
