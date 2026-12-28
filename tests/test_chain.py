@@ -59,3 +59,38 @@ def test_hash_covers_prev_hash(tmp_path):
 def test_verify_missing_file(tmp_path):
     out = verify(tmp_path / "nope.jsonl")
     assert out["ok"] is False and out["error"] == "file not found"
+
+
+def test_signed_chain_verifies_with_key_and_fails_with_wrong_key(tmp_path):
+    p = tmp_path / "chain.jsonl"
+    r1 = append_tool_call(p, tool_name="a", args=1, result=1, key="s3cret")
+    assert "hmac" in r1
+    append_tool_call(p, tool_name="b", args=2, result=2, key="s3cret")
+    out = verify(p, key="s3cret")
+    assert out["ok"] is True and out["count"] == 2 and out["signed"] is True
+    bad = verify(p, key="wrong")
+    assert bad["ok"] is False and bad["error"] == "hmac mismatch" and bad["index"] == 1
+    unsigned = verify(p)
+    assert unsigned["ok"] is True and unsigned["signed"] is False
+
+
+def test_signed_chain_rejects_unsigned_record(tmp_path):
+    p = tmp_path / "chain.jsonl"
+    append_tool_call(p, tool_name="a", args=1, result=1)
+    out = verify(p, key="s3cret")
+    assert out["ok"] is False and out["error"] == "missing hmac" and out["index"] == 1
+
+
+def test_hmac_field_does_not_change_hash(tmp_path):
+    p = tmp_path / "chain.jsonl"
+    signed = append_tool_call(p, tool_name="a", args=1, result=1, key="k")
+    body = {k: v for k, v in signed.items() if k != "hmac"}
+    assert record_hash(body) == signed["hash"]
+
+
+def test_env_key_signs_and_verifies(tmp_path, monkeypatch):
+    p = tmp_path / "chain.jsonl"
+    monkeypatch.setenv("HERMES_AUDIT_CHAIN_KEY", "envkey")
+    rec = append_tool_call(p, tool_name="a", args=1, result=1)
+    assert rec.get("hmac")
+    assert verify(p, key="envkey")["ok"] is True

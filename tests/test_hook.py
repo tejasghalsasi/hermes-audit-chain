@@ -16,6 +16,7 @@ def load_plugin():
 
 def test_hook_records_and_verifies(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AUDIT_CHAIN", str(tmp_path / "chain.jsonl"))
+    monkeypatch.setenv("HERMES_AUDIT_CHAIN_KEY", "hookkey")
     mod = load_plugin()
     from hermes_sdk.hooks import ToolFinished
 
@@ -25,6 +26,9 @@ def test_hook_records_and_verifies(tmp_path, monkeypatch):
     mod.record_tool_call(None, ev2)
 
     out = mod.audit_chain_verify()
-    assert out["ok"] is True and out["count"] == 2
+    assert out["ok"] is True and out["count"] == 2 and out["signed"] is True
     tail = mod.audit_chain_tail(1)
     assert tail["count"] == 2 and tail["records"][0]["tool_name"] == "terminal"
+
+    monkeypatch.setenv("HERMES_AUDIT_CHAIN_KEY", "otherkey")
+    assert mod.audit_chain_verify()["error"] == "hmac mismatch"

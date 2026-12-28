@@ -37,7 +37,7 @@ def record_tool_call(ctx: HookContext, event: ToolFinished) -> None:
 @plugin.tool
 def audit_chain_verify() -> dict[str, Any]:
     """Verify the local tool-call audit chain and report ok/count/first bad index."""
-    return chain.verify(chain_path())
+    return chain.verify(chain_path(), key=os.environ.get("HERMES_AUDIT_CHAIN_KEY") or None)
 
 
 @plugin.tool

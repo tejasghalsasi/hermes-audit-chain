@@ -11,10 +11,15 @@ For each `tool.finished` event: tool name, sha256 of the arguments, sha256 of th
 Each record also carries `prev_hash` and `hash`:
 
 ```
-hash = sha256(prev_hash_hex + "\n" + canonical_json(record without hash))
+hash = sha256(prev_hash_hex + "\n" + canonical_json(record without hash and hmac))
 ```
 
 The first record chains from 64 zeros. Changing, removing or reordering any record breaks verification.
+
+Optional shared-secret signing: set `HERMES_AUDIT_CHAIN_KEY` and every record also carries
+`hmac` = HMAC-SHA256(key, record `hash`). Verify with the same key; a record without a valid
+`hmac` fails. Without the key, anyone who can write the file can recompute the plain hash chain;
+with it, an editor who lacks the key cannot produce a chain that verifies.
 
 ## Install
 
@@ -29,10 +34,12 @@ and point Hermes at it the same way you install any Python plugin (see the Herme
 ## Configuration
 
 - `HERMES_AUDIT_CHAIN`: path of the JSONL file. Default `~/.hermes/audit/chain.jsonl` (created 0600, append only).
+- `HERMES_AUDIT_CHAIN_KEY`: optional shared secret. When set, new records are signed with
+  `hmac` = HMAC-SHA256(key, hash) and verification requires a matching `hmac` on every record.
 
 ## Tools
 
-- `audit_chain_verify()` returns `{ok, count, index, error, last_hash}`.
+- `audit_chain_verify()` returns `{ok, count, index, error, last_hash, signed}` (`signed` is true when a key was used).
 - `audit_chain_tail(limit=10)` returns the last receipts.
 
 ## Offline verify
@@ -65,9 +72,12 @@ cd tests && PYTHONPATH=/path/to/hermes-agent:/path/to/hermes-audit-chain pytest 
 
 8 tests: genesis, append and verify, tamper detected, removed middle record, canonical digest stability, hash covers prev_hash, missing file.
 
+12 tests: the 8 above plus signed chain verify/wrong key, unsigned record rejected under a key, hmac field does not change the hash, and the hook signs with the env key.
+
 ## Limitations
 
-- Hash chain only: no Ed25519 signatures in 0.1.0 (a later version can sign the head or each record).
+- Shared-secret signing only (HMAC): anyone who holds the key can produce records. No asymmetric
+  (Ed25519) signatures yet; the verifier must hold the same key.
 - Truncating the tail cannot be detected from the file alone; keep the last known `last_hash` somewhere else if you need that.
 - Records store hashes of args/results, not the content.
 - The SDK hook API is beta; pin the plugin version.
