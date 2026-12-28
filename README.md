@@ -53,6 +53,10 @@ Example output (synthetic):
 }
 ```
 
+## Validation
+
+`hermes plugins validate <dir> --require-sdk` passes (declared tools/hooks match registrations, SDK declarations match the manifest, security scan safe).
+
 ## Tests
 
 ```
