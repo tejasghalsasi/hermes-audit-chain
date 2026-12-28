@@ -2,5 +2,6 @@ name: hermes-audit-chain
 title: Hermes Audit Chain
 repo: https://github.com/tejasghalsasi/hermes-audit-chain
 sha: dd52118885abdd0a20702c2d4ea43a6099b11f71
+maintainer: tejasghalsasi
 version: "0.1.0"
 description: "Tamper-evident receipt chain for tool calls: hooks tool.finished and appends one hash-chained JSONL record per finished call (tool name, sha256 of args and result, session and call ids, status, duration), with audit_chain_verify and audit_chain_tail tools plus an offline verify script. Hash chain only (no signing) in 0.1.0; records store hashes, not content."
