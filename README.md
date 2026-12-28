@@ -59,7 +59,7 @@ Example output (synthetic):
 cd tests && PYTHONPATH=/path/to/hermes-agent:/path/to/hermes-audit-chain pytest -q
 ```
 
-7 tests: genesis, append and verify, tamper detected, removed middle record, canonical digest stability, hash covers prev_hash, missing file.
+8 tests: genesis, append and verify, tamper detected, removed middle record, canonical digest stability, hash covers prev_hash, missing file.
 
 ## Limitations
 
